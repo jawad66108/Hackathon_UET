@@ -1,0 +1,18 @@
+import os
+import requests
+
+key = os.environ["GROQ_API_KEY"]
+
+resp = requests.post(
+    "https://api.groq.com/openai/v1/chat/completions",
+    headers={"Authorization": f"Bearer {key}"},
+    json={
+        "model": "PASTE_MODEL_ID_HERE",
+        "messages": [
+            {"role": "user", "content": "Summarize in one line: Cloud computing lets you rent servers instead of buying them."}
+        ],
+    },
+    timeout=30,
+)
+print(resp.status_code)
+print(resp.json()["choices"][0]["message"]["content"])
