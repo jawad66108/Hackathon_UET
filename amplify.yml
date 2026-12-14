@@ -5,6 +5,6 @@ frontend:
       commands:
         - echo "No build needed"
   artifacts:
-    baseDirectory: /
+    baseDirectory: frontend
     files:
       - "**/*"
