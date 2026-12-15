@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FeedFour • Your feed, your interests.</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#191937;--purple:#6042d9;--line:#e2e2ee;--soft:#f0edff;--muted:#60617a}
+body{margin:0;background:#f7f7fc;color:var(--ink);font:14px/1.45 Arial,sans-serif}
+main{width:min(1180px,94%);margin:auto;padding-bottom:60px}
+header,.row,.actions,nav,.brand,.badge-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:23px 0 16px}.brand{gap:13px}h1,h2,h3,p{margin:0}
+h1{font-size:28px;letter-spacing:-1.4px;line-height:1.15}h1 span{color:var(--purple)}
+p,small,.muted{color:var(--muted)}small{font-size:12px}
+.logo{display:grid;grid-template-columns:20px 20px;gap:3px;transform:rotate(-6deg)}
+.logo i{height:20px;background:var(--purple);border-radius:8px 8px 2px 8px}.logo i:nth-child(2){background:#a18cfa;transform:rotate(90deg)}.logo i:nth-child(3){transform:rotate(-90deg);background:#9175f4}.logo i:last-child{transform:rotate(180deg)}
+button,.tab{font:600 13px Arial;color:inherit;cursor:pointer;border:1px solid var(--line);background:white;padding:11px 16px;border-radius:10px;transition:background .15s}
+button:hover,.tab:hover{background:var(--soft);border-color:#b6a8fa}
+button:disabled{opacity:.55;cursor:wait}#refresh-feed{background:var(--purple);color:white;border-color:transparent}#refresh-feed:before{content:'↻';font-size:16px;margin-right:7px}
+#refresh-feed:hover{background:#4625be}.box,.content-card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 7px #20204904;overflow:hidden}
+.box{padding:18px 22px;margin:10px 0 18px}
+h2{font-size:19px;letter-spacing:-.5px}
+#profile-container{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 26px;margin:17px 0}
+.stat{min-width:0;font-size:12px}.stat b{font-weight:500}.stat span{font-variant-numeric:tabular-nums;font-weight:bold}
+.track{background:#eeedf6;height:6px;border-radius:5px;overflow:hidden;margin-top:4px}.track i{display:block;height:100%;background:#8465ed;border-radius:inherit}
+.up{color:#087c60}.down{color:#b44452}.stat .row{gap:2px}
+.rule{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}.rule b{color:var(--purple)}
+nav{gap:3px;border-bottom:1px solid #d9dae8;margin:16px 0 18px;display:grid;grid-template-columns:repeat(4,1fr)}
+.tab{border:0;border-radius:8px 8px 0 0;text-align:center;background:none;color:var(--muted);font-size:15px;padding:14px 3px;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{border-color:var(--purple);color:var(--purple);background:var(--soft)}
+.tab svg{vertical-align:-4px;margin-right:8px}
+#interests-container{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 21px}
+#interests-container button{border-radius:50px;font-weight:500;padding:8px 14px}
+#interests-container button:before{content:'+ ';color:#72718a}
+#interests-container button[aria-pressed=true]{color:white;background:var(--purple);border-color:var(--purple)}
+#interests-container button[aria-pressed=true]:before{content:'✓ ';color:white}
+.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:13px}
+.content-card{display:flex;flex-direction:column;overflow-wrap:anywhere}
+.photo{position:relative}.photo img{display:block;width:100%;aspect-ratio:1.98;object-fit:cover}
+.copy{padding:16px;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+h3{font-size:20px;line-height:1.23;letter-spacing:-.55px}
+.badge-row{width:100%;font-size:12px;gap:7px;color:var(--muted)}
+.badge-row strong,.reason,#mode{color:#5638c5;background:var(--soft);padding:4px 8px;border-radius:6px;font-size:12px}
+.badge-row small{margin-left:auto;font-variant-numeric:tabular-nums}
+.reason{margin-top:auto;background:#f3f4f9;color:#565873}
+.trending{background:#fff1da;color:#8d4e08}.penalty{color:#994d5a;background:#fff0f3}
+.controls{display:flex;justify-content:space-between;gap:2px;border-top:1px solid var(--line);padding:6px 9px;flex-wrap:wrap}
+.controls button{font-size:12px;padding:9px 4px;border:none;font-weight:500;color:#515269}
+.controls button:first-child,.controls .used{color:var(--purple);font-weight:bold}.controls .used{background:var(--soft)}
+.skipped{filter:grayscale(1);opacity:.55}
+#trends-container{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+label{cursor:pointer}input{accent-color:var(--purple);vertical-align:middle}
+#history-container div{padding:12px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--ink);color:white;border-radius:10px;z-index:2}
+#error-box{background:#ffe8ea;padding:10px;color:#9a2d42;border-radius:12px}
+#loading-indicator{color:var(--purple)}#mode{font-weight:600}
+@media(max-width:1000px){.feed{grid-template-columns:repeat(2,minmax(0,1fr))}#profile-container{grid-template-columns:repeat(3,1fr)}#trends-container{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.feed{grid-template-columns:1fr}.box{padding:14px}#profile-container{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 13px}.stat{font-size:11px}.stat b{max-width:74%;overflow-wrap:anywhere}.tab{font-size:11px;padding:10px 0}.tab svg{display:block;margin:0 auto 5px}.actions button{padding:10px 12px}header{padding-top:16px}.actions{gap:7px}#interests-container button{font-size:12px;padding:8px 10px}#trends-container{grid-template-columns:1fr}.row{gap:5px}#diversity-report{font-size:11px}h2{font-size:17px}}
+@supports not (aspect-ratio:1){
+.brand>div+div,.actions button,.badge-row span{margin-left:8px}
+#interests-container button{margin:0 7px 7px 0}
+.copy>*+*{margin-top:10px}
+}
+</style></head>
+<body><main>
+<header><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><h1>Feed<span>Four</span></h1><p>Your feed, your interests.</p></div></div>
+<div class="actions"><span id="mode"></span><button id="try-sample">Try sample</button><button id="refresh-feed">Refresh feed</button></div></header>
+<div role="status"><p id="loading-indicator" hidden>Personalizing your feed...</p>
+<div id="error-box" hidden><span></span> <button id="retry-feed">Retry</button></div>
+<p id="empty-state">Welcome to FeedFour. Pick your interests or try the sample feed.</p></div>
+<section class="box"><div class="row"><h2>Your interest profile</h2><small id="diversity-report"></small></div>
+<div id="profile-container"></div><div class="rule row"><div id="formula"></div><span>Neutral 0.25 · Arrows show changes</span></div></section>
+<nav role="tablist" aria-label="Feed views"></nav>
+<section id="panel-interests"><div class="row"><h2>Choose your interests</h2><small id="count"></small></div><div id="interests-container"></div>
+<div class="row"><h2>For you</h2><small class="note"></small></div><div class="feed" id="interest-feed"></div></section>
+<section id="panel-history" hidden><h2>My History</h2><p>Your last 50 interactions. Refresh the feed to apply them.</p><div class="box" id="history-container"></div></section>
+<section id="panel-trends" hidden><h2>Choose which trends to follow</h2><p>These four demo trends only affect your feed when selected.</p><div class="box" id="trends-container"></div><div class="row"><h2>For you</h2><small class="note"></small></div><div class="feed" id="trends-feed"></div></section>
+<section id="panel-explore" hidden><div class="row"><h2>Outside your usual topics</h2><small class="note"></small></div><div class="feed" id="explore-feed"></div></section>
+</main><div id="toast" role="status" hidden></div>
+<script>
+const USE_MOCK = true;
+const API_URL = 'https://l73nb3ulkc5i45jiz4lgy5pkwy0aztue.lambda-url.ap-southeast-2.on.aws/';
+const MOCK_RESPONSE = 
+{
+        "feed": [
+            {"rank": 1, "id": "p01", "title": "New open-weight model beats larger rivals on coding tests", "summary": "An open-weight model outscores much larger systems on a popular coding benchmark, its researchers say.", "category": "ai_tech", "content_type": "article", "image": "ai1.jpg", "score": 0.97, "rank_reason": "trend match: ai_breakthrough"},
+            {"rank": 2, "id": "p02", "title": "Five prompts that make AI assistants far more useful", "summary": "A short guide to prompts that get clearer, more useful answers from everyday AI chat assistants.", "category": "ai_tech", "content_type": "short", "image": "ai2.jpg", "score": 0.92, "rank_reason": "trend match: ai_breakthrough"},
+            {"rank": 3, "id": "p05", "title": "Late goal settles the Champions League quarter-final", "summary": "A stoppage-time winner sends the home side into the semi-finals after a tense second leg.", "category": "sports", "content_type": "article", "image": "sports1.jpg", "score": 0.7305, "rank_reason": "matches your interests"},
+            {"rank": 4, "id": "p06", "title": "Why the 4-3-3 is making a comeback", "summary": "Coaches explain why the three-man midfield is returning across Europe's top leagues.", "category": "sports", "content_type": "short", "image": "sports2.jpg", "score": 0.6735, "rank_reason": "matches your interests"},
+            {"rank": 5, "id": "p03", "title": "Robot dog learns to climb stairs in one afternoon", "summary": "A four-legged robot masters stairs after a few hours of simulated practice.", "category": "ai_tech", "content_type": "image", "image": "ai1.jpg", "score": 0.6069, "rank_reason": "down-ranked: 3rd ai_tech item"},
+            {"rank": 6, "id": "p12", "title": "Climate summit ends with new methane pledge", "summary": "Delegates agree to cut methane emissions, with progress reviews every two years.", "category": "climate", "content_type": "article", "image": "climate1.jpg", "score": 0.4495, "rank_reason": "popular right now"},
+            {"rank": 7, "id": "p07", "title": "A marathon winner's weekly training routine", "summary": "The winner shares the weekly schedule behind a personal-best marathon time.", "category": "sports", "content_type": "image", "image": "sports1.jpg", "score": 0.44, "rank_reason": "down-ranked: 3rd sports item"},
+            {"rank": 8, "id": "p09", "title": "Debate night: candidates clash over energy prices", "summary": "Candidates trade sharp words over energy prices and household bills in a live televised debate.", "category": "politics", "content_type": "article", "image": "politics1.jpg", "score": 0.4375, "rank_reason": "popular right now"}
+        ],
+        "explore": [
+            {"rank": 1, "id": "p12", "title": "Climate summit ends with new methane pledge", "summary": "Delegates agree to cut methane emissions, with progress reviews every two years.", "category": "climate", "content_type": "article", "image": "climate1.jpg", "score": 0.8125, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 2, "id": "p09", "title": "Debate night: candidates clash over energy prices", "summary": "Candidates trade sharp words over energy prices and household bills in a live televised debate.", "category": "politics", "content_type": "article", "image": "politics1.jpg", "score": 0.7965, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 3, "id": "p17", "title": "Telescope spots a distant planet with water vapour", "summary": "Astronomers detect traces of water vapour in the atmosphere of a distant planet.", "category": "science", "content_type": "article", "image": "science1.jpg", "score": 0.7945, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 4, "id": "p14", "title": "Ten-minute chickpea curry for busy weeknights", "summary": "A quick one-pan curry built from pantry staples and ready in ten minutes.", "category": "cooking", "content_type": "short", "image": "cooking1.jpg", "score": 0.7849, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 5, "id": "p15", "title": "Cold case reopened after new DNA evidence", "summary": "Detectives reopen a decades-old case after new DNA analysis points to fresh leads.", "category": "crime", "content_type": "article", "image": "crime1.jpg", "score": 0.7485, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 6, "id": "p18", "title": "Simple sleep habits that help recovery", "summary": "Small evening routines that may help your body recover and sleep more deeply.", "category": "health", "content_type": "short", "image": "health1.jpg", "score": 0.7325, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 7, "id": "p19", "title": "Markets wobble as bank earnings land", "summary": "Share prices swing as major banks report earnings that beat some forecasts and miss others.", "category": "finance", "content_type": "article", "image": "finance1.jpg", "score": 0.7185, "rank_reason": "explore: outside your usual topics"},
+            {"rank": 8, "id": "p16", "title": "Runway trends from the autumn shows", "summary": "Designers favour soft tailoring and bold colours on this season's runways.", "category": "fashion", "content_type": "image", "image": "fashion1.jpg", "score": 0.7085, "rank_reason": "explore: outside your usual topics"}
+        ],
+        "profile": {
+            "sports": 0.75, "education": 0.25, "media_entertainment": 0.25, "war_conflict": 0.14, "politics": 0.25,
+            "ai_tech": 1.0, "cooking": 0.22, "health": 0.25, "finance": 0.25, "travel": 0.25,
+            "gaming": 0.25, "science": 0.25, "fashion": 0.25, "crime": 0.25, "climate": 0.25
+        },
+        "diversity": {"categories_used": 4, "max_per_category": 3},
+        "pool_size": 20,
+        "candidate_pool": [
+            {"id": "p01", "title": "New open-weight model beats larger rivals on coding tests", "summary": "An open-weight model outscores much larger systems on a popular coding benchmark, its researchers say.", "category": "ai_tech", "content_type": "article", "image": "ai1.jpg", "engagement_prior": 0.92, "freshness": 0.95},
+            {"id": "p02", "title": "Five prompts that make AI assistants far more useful", "summary": "A short guide to prompts that get clearer, more useful answers from everyday AI chat assistants.", "category": "ai_tech", "content_type": "short", "image": "ai2.jpg", "engagement_prior": 0.76, "freshness": 0.85},
+            {"id": "p03", "title": "Robot dog learns to climb stairs in one afternoon", "summary": "A four-legged robot masters stairs after a few hours of simulated practice.", "category": "ai_tech", "content_type": "image", "image": "ai1.jpg", "engagement_prior": 0.64, "freshness": 0.62},
+            {"id": "p04", "title": "How small AI models are moving onto phones", "summary": "Compact language models now run on phones, keeping more data on the device and answering faster.", "category": "ai_tech", "content_type": "article", "image": "ai2.jpg", "engagement_prior": 0.52, "freshness": 0.4},
+            {"id": "p05", "title": "Late goal settles the Champions League quarter-final", "summary": "A stoppage-time winner sends the home side into the semi-finals after a tense second leg.", "category": "sports", "content_type": "article", "image": "sports1.jpg", "engagement_prior": 0.88, "freshness": 0.97},
+            {"id": "p06", "title": "Why the 4-3-3 is making a comeback", "summary": "Coaches explain why the three-man midfield is returning across Europe's top leagues.", "category": "sports", "content_type": "short", "image": "sports2.jpg", "engagement_prior": 0.72, "freshness": 0.8},
+            {"id": "p07", "title": "A marathon winner's weekly training routine", "summary": "The winner shares the weekly schedule behind a personal-best marathon time.", "category": "sports", "content_type": "image", "image": "sports1.jpg", "engagement_prior": 0.64, "freshness": 0.55},
+            {"id": "p08", "title": "Five young players to watch in the transfer window", "summary": "Scouts name five rising talents that several top clubs are reported to be following.", "category": "sports", "content_type": "article", "image": "sports2.jpg", "engagement_prior": 0.48, "freshness": 0.35},
+            {"id": "p09", "title": "Debate night: candidates clash over energy prices", "summary": "Candidates trade sharp words over energy prices and household bills in a live televised debate.", "category": "politics", "content_type": "article", "image": "politics1.jpg", "engagement_prior": 0.84, "freshness": 0.9},
+            {"id": "p10", "title": "Local council votes on new bike lanes", "summary": "Councillors will vote this week on a plan to add protected bike lanes downtown.", "category": "politics", "content_type": "short", "image": "politics1.jpg", "engagement_prior": 0.44, "freshness": 0.65},
+            {"id": "p11", "title": "What a coalition government actually means", "summary": "A plain-language guide to how parties share power when no one wins a majority.", "category": "politics", "content_type": "image", "image": "politics1.jpg", "engagement_prior": 0.4, "freshness": 0.3},
+            {"id": "p12", "title": "Climate summit ends with new methane pledge", "summary": "Delegates agree to cut methane emissions, with progress reviews every two years.", "category": "climate", "content_type": "article", "image": "climate1.jpg", "engagement_prior": 0.88, "freshness": 0.92},
+            {"id": "p13", "title": "Coastal towns plan for rising seas", "summary": "Coastal communities weigh sea walls, managed retreat and wetland restoration as seas rise.", "category": "climate", "content_type": "image", "image": "climate1.jpg", "engagement_prior": 0.6, "freshness": 0.5},
+            {"id": "p14", "title": "Ten-minute chickpea curry for busy weeknights", "summary": "A quick one-pan curry built from pantry staples and ready in ten minutes.", "category": "cooking", "content_type": "short", "image": "cooking1.jpg", "engagement_prior": 0.8, "freshness": 0.75},
+            {"id": "p15", "title": "Cold case reopened after new DNA evidence", "summary": "Detectives reopen a decades-old case after new DNA analysis points to fresh leads.", "category": "crime", "content_type": "article", "image": "crime1.jpg", "engagement_prior": 0.76, "freshness": 0.7},
+            {"id": "p16", "title": "Runway trends from the autumn shows", "summary": "Designers favour soft tailoring and bold colours on this season's runways.", "category": "fashion", "content_type": "image", "image": "fashion1.jpg", "engagement_prior": 0.68, "freshness": 0.58},
+            {"id": "p17", "title": "Telescope spots a distant planet with water vapour", "summary": "Astronomers detect traces of water vapour in the atmosphere of a distant planet.", "category": "science", "content_type": "article", "image": "science1.jpg", "engagement_prior": 0.84, "freshness": 0.88},
+            {"id": "p18", "title": "Simple sleep habits that help recovery", "summary": "Small evening routines that may help your body recover and sleep more deeply.", "category": "health", "content_type": "short", "image": "health1.jpg", "engagement_prior": 0.72, "freshness": 0.68},
+            {"id": "p19", "title": "Markets wobble as bank earnings land", "summary": "Share prices swing as major banks report earnings that beat some forecasts and miss others.", "category": "finance", "content_type": "article", "image": "finance1.jpg", "engagement_prior": 0.64, "freshness": 0.82},
+            {"id": "p20", "title": "Hidden beaches you can reach by train", "summary": "Quiet, little-known beaches that are a short train ride from the city.", "category": "travel", "content_type": "image", "image": "travel1.jpg", "engagement_prior": 0.56, "freshness": 0.45}
+        ]
+    };
+const topics = {"sports": "Sports", "education": "Education", "media_entertainment": "Media/Entertainment", "war_conflict": "War/Conflict", "politics": "Politics", "ai_tech": "AI/Tech", "cooking": "Cooking", "health": "Health", "finance": "Finance", "travel": "Travel", "gaming": "Gaming", "science": "Science", "fashion": "Fashion", "crime": "Crime", "climate": "Climate"};
+const trendData = {"climate_summit": ["climate", 0.9], "election_debate": ["politics", 0.8], "champions_league": ["sports", 0.85], "ai_breakthrough": ["ai_tech", 0.95]};
+const weights = {"dwell_time": [1.08, 0.99, 0.81], "scroll_past": [-0.2, -0.2, -0.2], "read_more": [0.91, 0.7, 0.56], "like": [0.5, 0.5, 0.5], "share": [0.8, 0.96, 0.72], "comment": [0.6, 0.6, 0.6], "skip": [-0.7, -0.7, -0.7]};
+const sample = {"action": "initial", "interests": ["ai_tech", "sports"], "signals": [{"topic": "ai_tech", "signal": "like", "content_type": "article"}, {"topic": "ai_tech", "signal": "dwell_time", "content_type": "article"}, {"topic": "sports", "signal": "share", "content_type": "short"}, {"topic": "war_conflict", "signal": "skip", "content_type": "article"}, {"topic": "cooking", "signal": "scroll_past", "content_type": "image"}], "trends": ["ai_breakthrough"]};
+const $=id=>document.getElementById(id), slug=s=>s.replace(/_/g,'-');
+const verbs={dwell_time:'Dwelled',scroll_past:'Scrolled past',read_more:'Read more',like:'Liked',share:'Shared',comment:'Commented',skip:'Skipped'};
+const tabs={interests:'Set Interests',history:'My History',trends:'Current Trends',explore:'Explore'};
+const icons=['M3 5h7v7H3z M15 5h6v7h-6z M3 16h7v5H3z M15 16h6v5h-6z','M3 11a9 9 0 1 1 2 7 M3 4v7h6 M12 7v6l4 2','M2 18l7-7 4 4 9-10 M15 5h7v7','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16 8l-3 6-5 2 3-6z'];
+let interests=[],trends=[],history=[],candidatePool=[],profile={},feed=[],explore=[],diversity={},poolSize=0;
+let active='interests',version=0,debounce,lastRequest,toastTimer,observer,revision=0;
+const seen=new Set(),watching=new Map();
+function node(tag,text='',cls=''){
+ const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;
+}
+function bar(value){
+ const track=node('div','','track'),fill=node('i');fill.style.width=value*100+'%';track.append(fill);return track;
+}
+function weight(s){return weights[s.signal][['article','short','image'].indexOf(s.content_type)]}
+function preview(){
+ const raw=Object.fromEntries(Object.keys(topics).map(k=>[k,0]));
+ for(const s of history)raw[s.topic]+=weight(s);
+ const scale=Math.max(1,...Object.values(raw).map(Math.abs));
+ const values={};
+ for(const k in topics){
+  const t=trends.find(id=>trendData[id][0]===k);
+  const v=.25+.25*raw[k]/scale+.35*interests.includes(k)+(t ? .3*trendData[t][1]:0);
+  values[k]=([.125,.625].includes(v) ? Math.floor(v*100)/100 : Number(Math.min(1,Math.max(0,v)).toFixed(2)));
+ }
+ return values;
+}
+function showProfile(values){
+ const panel=$('profile-container');panel.textContent='';
+ for(const k in topics){
+  const v=values[k],diff=v-(profile[k]??v);
+  const cell=node('div','','stat'),row=node('div','','row');
+  row.append(node('b',topics[k]),node('span',v.toFixed(2)+(diff>0?' ↑':diff<0?' ↓':' –'),diff>0?'up':diff<0?'down':''));
+  cell.append(row,bar(v));panel.append(cell);
+ }
+ profile=values;
+}
+function showHistory(){
+ const panel=$('history-container');panel.textContent='';
+ if(!history.length)panel.textContent='Read, like or skip a post to see its weight here.';
+ for(const s of [...history].reverse()){
+  const w=weight(s);
+  panel.append(node('div',verbs[s.signal]+' — '+topics[s.topic]+' '+s.content_type+' ('+(w>0?'+':'')+w.toFixed(2)+')'));
+ }
+}
+function sync(){
+ for(const k in topics)$('chip-'+slug(k)).setAttribute('aria-pressed',interests.includes(k));
+ for(const id in trendData)$('trend-check-'+slug(id)).checked=trends.includes(id);
+ $('count').textContent=interests.length+' of 15 selected';
+ $('formula').innerHTML=active==='explore'?'<b>Explore</b> · 55% inverse interest · 35% popularity · 10% freshness':
+ '<b>Feed score</b> · 55% interest · '+(trends.length?'25% popularity · 10% freshness · 10% trend':'35% popularity · 10% freshness');
+}
+function toggle(list,key){
+ const i=list.indexOf(key);if(i<0)list.push(key);else list.splice(i,1);
+ revision++;sync();showProfile(preview());clearTimeout(debounce);
+ if(candidatePool.length){version++;debounce=setTimeout(()=>request(payload()),300)}
+}
+function toast(text){
+ clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;
+ toastTimer=setTimeout(()=>$('toast').hidden=true,1800);
+}
+function record(post,signal){
+ const key=post.id+signal;if(seen.has(key))return;
+ seen.add(key);revision++;
+ history.push({topic:post.category,signal,content_type:post.content_type});
+ history=history.slice(-50);showHistory();showProfile(preview());
+}
+function stopWatching(card){
+ clearTimeout(watching.get(card)?.timer);watching.delete(card);observer?.unobserve(card);
+}
+function disconnect(){
+ observer?.disconnect();for(const x of watching.values())clearTimeout(x.timer);watching.clear();
+}
+function observeCards(){
+ disconnect();if(document.hidden)return;
+ const current=new IntersectionObserver(entries=>{
+  if(current!==observer||document.hidden)return;
+  for(const e of entries){
+   const card=e.target,old=watching.get(card),post=card.post;
+   if(!card.isConnected||card.classList.contains('skipped'))continue;
+   if(e.intersectionRatio>=.5){
+    if(!old)watching.set(card,{start:e.time,timer:setTimeout(()=>record(post,'dwell_time'),5000)});
+   }else if(old){
+    const elapsed=e.time-old.start;clearTimeout(old.timer);watching.delete(card);
+    if(elapsed>=1000&&elapsed<2000)record(post,'scroll_past');
+    if(elapsed>=5000)record(post,'dwell_time');
+   }
+  }
+ },{threshold:.5});
+ observer=current;
+ document.querySelectorAll('.content-card:not(.skipped)').forEach(el=>observer.observe(el));
+}
+document.addEventListener('visibilitychange',observeCards);
+function makeCard(post){
+ const card=node('article','','content-card');card.dataset.postId=post.id;card.post=post;
+ const photo=node('div','','photo'),img=node('img');img.alt='';img.onerror=()=>photo.remove();
+ if(/^[a-z]+[12]\.jpg$/.test(post.image))img.src='images/'+post.image;
+ photo.append(img);
+ const copy=node('div','','copy'),badges=node('div','','badge-row');
+ badges.append(node('strong',topics[post.category]),node('span',post.content_type),node('small','Score '+post.score.toFixed(4)));
+ const summary=node('p',post.summary);summary.hidden=!seen.has(post.id+'read_more');
+ const reason=post.rank_reason;
+ copy.append(badges,node('h3',post.title),summary,node('span',reason,'reason '+(reason.startsWith('trend match')?'trending':reason.startsWith('down-ranked')?'penalty':'')));
+ const controls=node('div','','controls');
+ for(const [signal,label] of Object.entries({read_more:'Read more',like:'Like',share:'Share',comment:'Comment',skip:'Skip'})){
+  const btn=node('button',label);btn.classList.toggle('used',seen.has(post.id+signal));
+  btn.onclick=()=>{
+   record(post,signal);btn.classList.add('used');
+   if(signal==='read_more')summary.hidden=false;
+   if(signal==='share')toast('Shared (demo)');
+   if(signal==='comment')toast('Comment saved (demo)');
+   if(signal==='skip'){card.classList.add('skipped');stopWatching(card)}
+  };controls.append(btn);
+ }
+ card.classList.toggle('skipped',seen.has(post.id+'skip'));card.append(photo,copy,controls);return card;
+}
+function render(){
+ disconnect();sync();showHistory();
+ for(const k in tabs){
+  $('panel-'+k).hidden=k!==active;$('tab-'+k).setAttribute('aria-selected',k===active);
+ }
+ document.querySelectorAll('.feed').forEach(el=>el.textContent='');
+ if(active!=='history'){
+  const target=$(active==='interests'?'interest-feed':active+'-feed');
+  target.append(...(active==='explore'?explore:feed).map(makeCard));observeCards();
+ }
+}
+function apply(data,changed=false){
+ candidatePool=data.candidate_pool;feed=data.feed;explore=data.explore;poolSize=data.pool_size;diversity=data.diversity;
+ $('empty-state').hidden=true;
+ $('diversity-report').textContent=diversity.categories_used+' categories, max '+diversity.max_per_category+' per category, '+poolSize+' candidates ranked';
+ showProfile(changed||USE_MOCK?preview():data.profile);render();
+}
+function payload(){
+ return {action:candidatePool.length?'rank':'initial',interests:[...interests],trends:[...trends],signals:[...history],...(candidatePool.length?{candidate_pool:candidatePool}:{})};
+}
+function loading(on){$('loading-indicator').hidden=!on;$('refresh-feed').disabled=on}
+async function request(body){
+ clearTimeout(debounce);lastRequest=body;const token=++version,atStart=revision;
+ loading(true);$('error-box').hidden=true;
+ try{
+  let data;
+  if(USE_MOCK){await new Promise(resolve=>setTimeout(resolve,300));data=MOCK_RESPONSE}
+  else{
+   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>null);
+   if(!response)throw Error('Network error');
+   data=await response.json().catch(()=>null);
+   if(!response.ok||!Array.isArray(data?.feed)||!Array.isArray(data?.explore)||!data?.profile||!data?.candidate_pool)throw Error(data?.error||'Network error');
+  }
+  if(token!==version)return;
+  const changed=revision!==atStart||JSON.stringify(body)!==JSON.stringify(payload());
+  apply(data,changed);
+  if(changed&&body.action==='initial')debounce=setTimeout(()=>request(payload()),300);
+ }catch(err){
+  if(token===version){$('error-box').firstElementChild.textContent=err.message;$('error-box').hidden=false}
+ }finally{if(token===version)loading(false)}
+}
+Object.keys(tabs).forEach((k,i)=>{
+ const tab=node('div','','tab');tab.id='tab-'+k;tab.tabIndex=0;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','panel-'+k);
+ tab.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+tabs[k];
+ tab.onclick=()=>{if(active!==k){active=k;render()}};
+ tab.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();tab.click()}};
+ document.querySelector('nav').append(tab);
+});
+for(const k in topics){
+ const chip=node('button',topics[k]);chip.id='chip-'+slug(k);chip.onclick=()=>toggle(interests,k);$('interests-container').append(chip);
+}
+for(const id in trendData){
+ const label=node('label'),check=node('input'),strength=trendData[id][1];
+ check.type='checkbox';check.id='trend-check-'+slug(id);check.onchange=()=>toggle(trends,id);
+ label.append(check,' #'+id.split('_').map(x=>x==='ai'?'AI':x[0].toUpperCase()+x.slice(1)).join('')+' · '+strength.toFixed(2),bar(strength));$('trends-container').append(label);
+}
+$('refresh-feed').onclick=()=>request(payload());
+$('retry-feed').onclick=()=>request(lastRequest);
+$('try-sample').onclick=()=>{
+ clearTimeout(debounce);version++;revision++;loading(false);$('error-box').hidden=true;
+ interests=[...sample.interests];trends=[...sample.trends];history=[...sample.signals];seen.clear();
+ active='interests';apply(MOCK_RESPONSE);toast('Sample loaded');
+};
+$('mode').textContent=USE_MOCK?'Offline demo':'Live API';
+document.querySelectorAll('.note').forEach(el=>el.textContent=USE_MOCK?'Fixed sample posts · Your profile updates locally':'AI-generated demo posts');
+showProfile(preview());render();request(payload());
+</script></body></html>

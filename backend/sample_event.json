@@ -1,0 +1,4 @@
+{
+  "body": "{\"action\": \"initial\", \"interests\": [\"ai_tech\", \"sports\"], \"signals\": [{\"topic\": \"ai_tech\", \"signal\": \"like\", \"content_type\": \"article\"}, {\"topic\": \"ai_tech\", \"signal\": \"dwell_time\", \"content_type\": \"article\"}, {\"topic\": \"sports\", \"signal\": \"share\", \"content_type\": \"short\"}, {\"topic\": \"war_conflict\", \"signal\": \"skip\", \"content_type\": \"article\"}, {\"topic\": \"cooking\", \"signal\": \"scroll_past\", \"content_type\": \"image\"}], \"trends\": [\"ai_breakthrough\"]}",
+  "isBase64Encoded": false
+}
