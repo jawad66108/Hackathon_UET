@@ -1,0 +1,25 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node.js dependencies
+node_modules/
+
+# AWS local build files
+.aws-sam/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
